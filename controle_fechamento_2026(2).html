@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Controle de Fechamento 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117; --surface: #181c27; --surface2: #1e2333; --surface3: #232840;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.13);
+  --text: #e8eaf0; --text2: #8a90a0; --text3: #555c70;
+  --accent: #4f7ef8; --accent2: #7c5fe6;
+  --ok: #22c88a; --ok-bg: rgba(34,200,138,0.1);
+  --pending: #f59e42; --pending-bg: rgba(245,158,66,0.1);
+  --error: #f55e5e; --error-bg: rgba(245,94,94,0.1);
+  --na: #555c70; --na-bg: rgba(85,92,112,0.15);
+  --new: #a78bfa; --new-bg: rgba(167,139,250,0.1);
+}
+body.theme-light {
+  --bg: #f5f6fa; --surface: #ffffff; --surface2: #f0f1f6; --surface3: #e8eaf2;
+  --border: rgba(0,0,0,0.08); --border2: rgba(0,0,0,0.14);
+  --text: #1a1d2e; --text2: #5a6080; --text3: #9ca3bf;
+  --accent: #3b6ef0; --accent2: #6b4fd4;
+  --ok: #0f9e6a; --ok-bg: rgba(15,158,106,0.09);
+  --pending: #d97706; --pending-bg: rgba(217,119,6,0.09);
+  --error: #dc2626; --error-bg: rgba(220,38,38,0.09);
+  --na: #9ca3bf; --na-bg: rgba(156,163,191,0.12);
+  --new: #7c3aed; --new-bg: rgba(124,58,237,0.09);
+}
+body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 14px; transition: background 0.2s, color 0.2s; }
+
+/* Theme toggle */
+.theme-toggle { display: flex; align-items: center; gap: 6px; cursor: pointer; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--text2); font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500; transition: all 0.15s; user-select: none; }
+.theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+.theme-icon { font-size: 13px; line-height: 1; }
+
+/* Header */
+.header { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; align-items: center; gap: 12px; height: 52px; position: sticky; top: 0; z-index: 200; }
+.header-logo { font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--text3); }
+.header-title { font-size: 14px; font-weight: 500; color: var(--text); }
+.header-sep { flex: 1; }
+.header-badge { font-family: 'DM Mono', monospace; font-size: 11px; background: rgba(79,126,248,0.12); color: var(--accent); padding: 3px 10px; border-radius: 20px; border: 1px solid rgba(79,126,248,0.2); }
+
+/* Month tabs */
+.month-nav { background: var(--surface); border-bottom: 1px solid var(--border); padding: 0 20px; display: flex; gap: 0; overflow-x: auto; scrollbar-width: none; position: sticky; top: 52px; z-index: 190; }
+.month-nav::-webkit-scrollbar { display: none; }
+.month-tab { padding: 10px 14px; font-size: 12px; font-weight: 500; color: var(--text3); cursor: pointer; border-bottom: 2px solid transparent; white-space: nowrap; transition: all 0.15s; user-select: none; }
+.month-tab:hover { color: var(--text2); }
+.month-tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.month-tab .tab-pct { font-size: 10px; font-family: 'DM Mono', monospace; margin-left: 4px; opacity: 0.7; }
+
+/* Controls */
+.controls { background: var(--surface2); border-bottom: 1px solid var(--border); padding: 10px 20px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; position: sticky; top: 92px; z-index: 180; }
+.ctrl-label { font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text3); }
+select { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 5px 26px 5px 9px; border-radius: 6px; cursor: pointer; appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5'%3E%3Cpath d='M0 0l4 5 4-5z' fill='%238a90a0'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 7px center; outline: none; transition: border-color 0.15s; }
+select:focus { border-color: var(--accent); }
+.role-btns { display: flex; gap: 4px; flex-wrap: wrap; }
+.role-btn { padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border2); background: transparent; color: var(--text3); font-family: 'DM Sans', sans-serif; font-size: 11px; font-weight: 500; cursor: pointer; transition: all 0.15s; }
+.role-btn:hover { border-color: var(--text2); color: var(--text2); }
+.role-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+.role-btn.r-assistente.active { background: #22c88a; border-color: #22c88a; color: #0a1a12; }
+.role-btn.r-analista.active { background: #7c5fe6; border-color: #7c5fe6; }
+.role-btn.r-auxiliar.active { background: #f59e42; border-color: #f59e42; color: #1a0f00; }
+.role-btn.r-fiscal.active { background: #f55e5e; border-color: #f55e5e; }
+.role-btn.r-folha.active { background: #06b6d4; border-color: #06b6d4; color: #001a1f; }
+.role-btn.r-compositor.active { background: #ec4899; border-color: #ec4899; color: #fff; }
+.ctrl-sep { width: 1px; height: 20px; background: var(--border2); }
+input[type="search"] { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 12px; padding: 5px 9px; border-radius: 6px; outline: none; width: 160px; transition: border-color 0.15s; }
+input[type="search"]:focus { border-color: var(--accent); }
+input[type="search"]::placeholder { color: var(--text3); }
+
+/* Stats bar */
+.stats-bar { padding: 8px 20px; display: flex; gap: 12px; flex-wrap: wrap; align-items: center; border-bottom: 1px solid var(--border); background: var(--bg); }
+.stat-pill { display: flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+.sp-total { background: rgba(79,126,248,0.08); color: var(--accent); }
+.sp-ok { background: var(--ok-bg); color: var(--ok); }
+.sp-pending { background: var(--pending-bg); color: var(--pending); }
+.sp-error { background: var(--error-bg); color: var(--error); }
+.sp-empty { background: rgba(255,255,255,0.04); color: var(--text3); }
+.stat-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+
+/* Main */
+.main { padding: 16px 20px; }
+
+/* Group section */
+.group-section { margin-bottom: 16px; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; }
+.group-header { padding: 9px 14px; background: var(--surface); display: flex; align-items: center; gap: 10px; cursor: pointer; user-select: none; }
+.group-name { font-size: 12px; font-weight: 600; color: var(--text); flex: 1; }
+.group-count { font-size: 10px; color: var(--text3); font-family: 'DM Mono', monospace; }
+.group-bar { width: 60px; height: 3px; background: var(--border2); border-radius: 2px; overflow: hidden; }
+.group-bar-fill { height: 100%; border-radius: 2px; background: var(--ok); transition: width 0.4s; }
+.group-pct { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text3); min-width: 28px; text-align: right; }
+.group-toggle { color: var(--text3); font-size: 10px; transition: transform 0.2s; }
+.group-section.collapsed .group-toggle { transform: rotate(-90deg); }
+.group-section.collapsed .group-body { display: none; }
+
+/* Table */
+.group-body { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+thead { background: var(--surface2); }
+th { padding: 8px 12px; text-align: left; font-size: 9px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text3); white-space: nowrap; border-bottom: 2px solid var(--border2); }
+th.col-h { background: rgba(79,126,248,0.08); color: var(--accent); }
+td { padding: 0; border-bottom: 1px solid var(--border); vertical-align: middle; font-size: 11px; }
+td > * { padding: 9px 12px; display: block; }
+td.status-cell > .status-display { padding: 7px 10px; display: flex; }
+td.obs-td { padding: 9px 12px; display: table-cell; }
+tr:last-child td { border-bottom: none; }
+
+/* Row coloring by overall status */
+tr.row-ok { background: rgba(34,200,138,0.03); border-left: 3px solid var(--ok); }
+tr.row-error { background: rgba(245,94,94,0.04); border-left: 3px solid var(--error); }
+tr.row-pending { background: rgba(245,158,66,0.04); border-left: 3px solid var(--pending); }
+tr.row-new { background: rgba(167,139,250,0.04); border-left: 3px solid var(--new); }
+tr.row-empty { background: transparent; border-left: 3px solid var(--border2); }
+tr.row-na { background: rgba(85,92,112,0.05); border-left: 3px solid var(--na); }
+
+/* Zebra on even rows (subtle tint on top of row color) */
+tbody tr:nth-child(even) td { background-color: rgba(255,255,255,0.018); }
+body.theme-light tbody tr:nth-child(even) td { background-color: rgba(0,0,0,0.022); }
+
+tr:hover td { background: rgba(79,126,248,0.06) !important; transition: background 0.1s; }
+
+.empresa-name { font-size: 11px; font-weight: 600; color: var(--text); max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.regime-tag { font-size: 9px; padding: 2px 7px; border-radius: 4px; background: rgba(255,255,255,0.05); color: var(--text2); white-space: nowrap; font-family: 'DM Mono', monospace; font-weight: 500; }
+.regime-lr { background: rgba(124,95,230,0.15); color: #b8a0ff; }
+.regime-pr { background: rgba(79,126,248,0.15); color: #8ab4ff; }
+.regime-si { background: rgba(34,200,138,0.12); color: #2ed49a; }
+.regime-im { background: rgba(245,94,94,0.12); color: #ff8080; }
+.regime-vr { background: rgba(245,158,66,0.12); color: #ffb347; }
+body.theme-light .regime-lr { color: #6b44d4; } body.theme-light .regime-pr { color: #2c5cc5; }
+body.theme-light .regime-si { color: #0a7a50; } body.theme-light .regime-im { color: #b91c1c; }
+body.theme-light .regime-vr { color: #b45309; }
+
+.prio-tag { font-size: 9px; font-family: 'DM Mono', monospace; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.prio-1 { background: rgba(245,94,94,0.2); color: var(--error); box-shadow: 0 0 0 1.5px rgba(245,94,94,0.35); }
+.prio-2 { background: rgba(245,158,66,0.2); color: var(--pending); box-shadow: 0 0 0 1.5px rgba(245,158,66,0.35); }
+.prio-3 { background: rgba(79,126,248,0.2); color: var(--accent); box-shadow: 0 0 0 1.5px rgba(79,126,248,0.35); }
+
+/* Status cell */
+.status-cell { min-width: 100px; position: relative; }
+.status-cell.col-h { background: rgba(79,126,248,0.04) !important; }
+.status-display { display: flex; align-items: center; gap: 5px; cursor: pointer; padding: 7px 10px; border-radius: 6px; border: 1px solid transparent; transition: all 0.15s; }
+.status-display:hover { border-color: var(--border2); background: rgba(255,255,255,0.04); }
+.status-display.editing { border-color: var(--accent); background: rgba(79,126,248,0.08); }
+.status-badge { font-size: 10px; font-weight: 600; padding: 2px 9px; border-radius: 4px; white-space: nowrap; letter-spacing: 0.02em; }
+.s-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid rgba(34,200,138,0.25); }
+.s-pending { background: var(--pending-bg); color: var(--pending); border: 1px solid rgba(245,158,66,0.25); }
+.s-error { background: var(--error-bg); color: var(--error); border: 1px solid rgba(245,94,94,0.25); }
+.s-na { background: var(--na-bg); color: var(--na); border: 1px solid rgba(85,92,112,0.2); }
+.s-new { background: var(--new-bg); color: var(--new); border: 1px solid rgba(167,139,250,0.25); }
+.s-empty { background: rgba(255,255,255,0.03); color: var(--text3); border: 1px dashed var(--border2); }
+body.theme-light .s-empty { background: rgba(0,0,0,0.03); border: 1px dashed var(--border2); }
+.edit-icon { font-size: 9px; color: var(--text3); opacity: 0; transition: opacity 0.15s; }
+.status-display:hover .edit-icon { opacity: 1; }
+
+/* Inline editor */
+.inline-editor { position: absolute; top: calc(100% + 4px); left: 0; z-index: 300; background: var(--surface2); border: 1px solid var(--border2); border-radius: 8px; padding: 8px; min-width: 210px; box-shadow: 0 8px 28px rgba(0,0,0,0.5); display: none; }
+.inline-editor.open { display: block; }
+.editor-opts { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 7px; }
+.opt-btn { padding: 3px 9px; border-radius: 3px; border: 1px solid var(--border2); background: transparent; font-size: 10px; font-weight: 500; cursor: pointer; transition: all 0.12s; font-family: 'DM Sans', sans-serif; }
+.opt-ok { color: var(--ok); } .opt-ok:hover,.opt-ok.sel { background: var(--ok-bg); border-color: var(--ok); }
+.opt-pd { color: var(--pending); } .opt-pd:hover,.opt-pd.sel { background: var(--pending-bg); border-color: var(--pending); }
+.opt-na { color: var(--na); } .opt-na:hover,.opt-na.sel { background: var(--na-bg); border-color: var(--na); }
+.opt-cl { color: var(--text3); } .opt-cl:hover,.opt-cl.sel { background: rgba(255,255,255,0.05); border-color: var(--border2); }
+.editor-text { width: 100%; background: var(--bg); border: 1px solid var(--border2); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 11px; padding: 5px 7px; border-radius: 4px; outline: none; resize: none; }
+.editor-text:focus { border-color: var(--accent); }
+.editor-acts { display: flex; justify-content: flex-end; gap: 5px; margin-top: 5px; }
+.btn-sm { padding: 3px 10px; border-radius: 4px; font-size: 10px; font-weight: 500; cursor: pointer; font-family: 'DM Sans', sans-serif; border: 1px solid var(--border2); background: transparent; color: var(--text2); transition: all 0.12s; }
+.btn-sm:hover { background: var(--surface3); }
+.btn-save { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-save:hover { opacity: 0.85; }
+
+.obs-td { max-width: 160px; font-size: 10px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+.obs-td:hover { color: var(--text2); }
+
+/* Connection indicator */
+.conn-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--text3); transition: background 0.3s; }
+.conn-dot.online { background: var(--ok); box-shadow: 0 0 0 2px rgba(34,200,138,0.25); }
+.conn-dot.offline { background: var(--error); }
+.conn-dot.syncing { background: var(--pending); animation: pulse 1s ease-in-out infinite; }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+.conn-label { font-size: 10px; font-family: 'DM Mono', monospace; color: var(--text3); }
+.conn-label.online { color: var(--ok); }
+.conn-label.offline { color: var(--error); }
+.conn-label.syncing { color: var(--pending); }
+.user-input { background: var(--surface3); border: 1px solid var(--border2); color: var(--text); font-family: 'DM Sans', sans-serif; font-size: 11px; padding: 4px 9px; border-radius: 6px; outline: none; width: 120px; }
+.user-input:focus { border-color: var(--accent); }
+.user-input::placeholder { color: var(--text3); }
+.sync-tag { font-size: 9px; font-family: 'DM Mono', monospace; color: var(--text3); padding: 1px 6px; border-radius: 3px; background: rgba(255,255,255,0.04); white-space: nowrap; }
+.save-toast { position: fixed; bottom: 20px; right: 20px; background: var(--ok); color: #0f1117; font-size: 11px; font-weight: 600; padding: 7px 14px; border-radius: 7px; opacity: 0; transform: translateY(8px); transition: all 0.2s; pointer-events: none; z-index: 999; }
+.save-toast.show { opacity: 1; transform: translateY(0); }
+
+.no-results { padding: 48px 20px; text-align: center; color: var(--text3); font-size: 13px; }
+
+/* Year overview bar */
+.year-overview { display: flex; gap: 3px; padding: 8px 20px; border-bottom: 1px solid var(--border); overflow-x: auto; }
+.yov-month { flex: 1; min-width: 40px; text-align: center; }
+.yov-label { font-size: 9px; color: var(--text3); font-family: 'DM Mono', monospace; margin-bottom: 3px; }
+.yov-bar { height: 3px; border-radius: 2px; background: var(--border2); overflow: hidden; }
+.yov-fill { height: 100%; background: var(--ok); border-radius: 2px; transition: width 0.4s; }
+.yov-month.cur .yov-label { color: var(--accent); font-weight: 600; }
+.yov-month.cur .yov-bar { background: rgba(79,126,248,0.2); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="header-logo">Controle</span>
+  <span style="color:var(--border2)">·</span>
+  <span class="header-title">Fechamento Mensal</span>
+  <div class="header-sep"></div>
+  <span class="header-badge">2026 — Getúlio</span>
+  <div style="display:flex;align-items:center;gap:6px">
+    <div class="conn-dot" id="conn-dot"></div>
+    <span class="conn-label" id="conn-label">desconectado</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px">
+    <span style="font-size:10px;color:var(--text3)">👤</span>
+    <input class="user-input" id="user-name" placeholder="Seu nome..." maxlength="20">
+  </div>
+  <button class="theme-toggle" id="theme-btn" onclick="toggleTheme()"><span class="theme-icon" id="theme-icon">☀️</span><span id="theme-lbl">Claro</span></button>
+</div>
+
+<div class="month-nav" id="month-nav"></div>
+
+<div class="controls">
+  <span class="ctrl-label">Cargo</span>
+  <div class="role-btns">
+    <button class="role-btn active" data-role="todos">Todos</button>
+    <button class="role-btn r-auxiliar" data-role="auxiliar">Auxiliar</button>
+    <button class="role-btn r-assistente" data-role="assistente">Assistente</button>
+    <button class="role-btn r-analista" data-role="analista">Analista</button>
+    <button class="role-btn r-fiscal" data-role="fiscal">Fiscal</button>
+    <button class="role-btn r-folha" data-role="folha">Folha</button>
+    <button class="role-btn r-compositor" data-role="compositor">Compositor</button>
+  </div>
+  <div class="ctrl-sep"></div>
+  <span class="ctrl-label">Regime</span>
+  <select id="sel-regime">
+    <option value="">Todos os regimes</option>
+    <option value="Lucro real">Lucro Real</option>
+    <option value="Presumido">Presumido</option>
+    <option value="Simples">Simples Nacional</option>
+    <option value="Imune">Imune / Isenta</option>
+    <option value="Verificar">A verificar</option>
+  </select>
+  <div class="ctrl-sep"></div>
+  <span class="ctrl-label">Grupo</span>
+  <select id="sel-group"><option value="">Todos os grupos</option></select>
+  <div class="ctrl-sep"></div>
+  <input type="search" id="search-input" placeholder="Buscar empresa...">
+</div>
+
+<div class="year-overview" id="year-overview"></div>
+<div class="stats-bar" id="stats-bar">
+  <div class="stat-pill sp-total"><span class="stat-dot"></span><span id="st-total">0</span> empresas</div>
+  <div class="stat-pill sp-ok"><span class="stat-dot"></span><span id="st-ok">0</span> OK</div>
+  <div class="stat-pill sp-pending"><span class="stat-dot"></span><span id="st-pending">0</span> pendente</div>
+  <div class="stat-pill sp-error"><span class="stat-dot"></span><span id="st-error">0</span> problema</div>
+  <div class="stat-pill sp-empty"><span class="stat-dot"></span><span id="st-empty">0</span> em branco</div>
+</div>
+<div class="main" id="main-content"></div>
+<div class="save-toast" id="save-toast">✓ Salvo</div>
+
+<!-- Firebase SDK -->
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+
+<script>
+// ─── FIREBASE CONFIG ─────────────────────────────────────────────────────────
+// ⚠️  COLE SUAS CREDENCIAIS AQUI  ⚠️
+const firebaseConfig = {
+  apiKey:            "AIzaSyD60lOjAe11VYyCu5Ki1CsBqPz1euQ8t7g",
+  authDomain:        "controle-fechamento-221c6.firebaseapp.com",
+  databaseURL:       "https://controle-fechamento-221c6-default-rtdb.firebaseio.com",
+  projectId:         "controle-fechamento-221c6",
+  storageBucket:     "controle-fechamento-221c6.firebasestorage.app",
+  messagingSenderId: "612502069497",
+  appId:             "1:612502069497:web:cc7601d91482a3dc868228"
+};
+// ─────────────────────────────────────────────────────────────────────────────
+
+const MONTH_LABELS = {'01-26':'Jan','02-26':'Fev','03-26':'Mar','04-26':'Abr','05-26':'Mai','06-26':'Jun','07-26':'Jul','08-26':'Ago','09-26':'Set','10-26':'Out','11-26':'Nov','12-26':'Dez'};
+const ALL_MONTHS = Object.keys(MONTH_LABELS);
+const ROLES = ['auxiliar','assistente','analista','fiscal','folha','compositor'];
+const ROLE_LBL = {auxiliar:'Auxiliar/Est.',assistente:'Assistente',analista:'Analista',fiscal:'Fiscal',folha:'Folha',compositor:'Compositor'};
+
+const BASE = [
+  {grupo:'Grupo Adore',resp:'Getúlio',regime:'Presumido',empresa:'ADORE EVENTOS LTDA',prio:''},
+  {grupo:'Grupo Adore',resp:'Getúlio',regime:'Lucro Real',empresa:'ADORE ARTISTAS LTDA',prio:'1'},
+  {grupo:'Grupo Agrex',resp:'Getúlio',regime:'Presumido',empresa:'INSTITUTO AGREX',prio:'1'},
+  {grupo:'Grupo Awake',resp:'Getúlio',regime:'Lucro real',empresa:'AWK CAFE',prio:'1'},
+  {grupo:'Grupo Awake',resp:'Getúlio',regime:'Lucro real',empresa:'AWK CLINICA',prio:'1'},
+  {grupo:'Grupo Boteco Raiz',resp:'Getúlio',regime:'Lucro Real',empresa:'BEBIDAS NET ARAUJO - Matriz',prio:'1'},
+  {grupo:'Grupo Boteco Raiz',resp:'Getúlio',regime:'Simples',empresa:'BEBIDAS NET ARAUJO - Filial',prio:''},
+  {grupo:'Grupo Boteco Raiz',resp:'Getúlio',regime:'Simples',empresa:'EMPORIO CONCEITO BEER 1 LTDA',prio:''},
+  {grupo:'Grupo Boteco Raiz',resp:'Getúlio',regime:'Simples',empresa:'EMPORIO RAIZ LTDA',prio:''},
+  {grupo:'Grupo Clinica Revitale',resp:'Getúlio',regime:'Simples',empresa:'CLINICA REVITALE LTDA',prio:'3'},
+  {grupo:'Grupo Clinica Revitale',resp:'Getúlio',regime:'Imune',empresa:'INSTITUTO REVITALE - REABILITAÇÃO SAÚDE E DESENVOLVIMENTO HUMANO',prio:'3'},
+  {grupo:'Grupo Demarqui',resp:'Getúlio',regime:'Lucro real',empresa:'KING BEEF INDUSTRIA E COMERCIO DE ALIMENTOS LTDA Matriz',prio:'1'},
+  {grupo:'Grupo Demarqui',resp:'Getúlio',regime:'Lucro real',empresa:'KING BEEF INDUSTRIA E COMERCIO DE ALIMENTOS LTDA Filial',prio:'1'},
+  {grupo:'Grupo Drogastore',resp:'Getúlio',regime:'Simples',empresa:'AL FARMA SERVICOS LTDA',prio:''},
+  {grupo:'Grupo Drogastore',resp:'Getúlio',regime:'Lucro real',empresa:'DROGASTORE LTDA',prio:'1'},
+  {grupo:'Grupo Drogastore',resp:'Getúlio',regime:'Lucro real',empresa:'DROGASTORE LTDA - FILIAL 02-22',prio:'1'},
+  {grupo:'Grupo Drogastore',resp:'Getúlio',regime:'Lucro real',empresa:'DROGASTORE LTDA - FILIAL 03-03',prio:'1'},
+  {grupo:'Grupo Drogastore',resp:'Getúlio',regime:'Simples',empresa:'LOPES FARMA SERVICOS LTDA',prio:''},
+  {grupo:'Grupo Drogastore',resp:'Getúlio',regime:'Verificar',empresa:'RM PARTICIPACOES E EMPREENDIMENTOS LTDA',prio:''},
+  {grupo:'Grupo Fidia',resp:'Getúlio',regime:'Lucro real',empresa:'FIDIA DO BRASIL',prio:'1'},
+  {grupo:'Grupo Garuda',resp:'Getúlio',regime:'Lucro real',empresa:'GARUDA MEDICAL DO BRASIL LTDA',prio:'1'},
+  {grupo:'Grupo Garuda',resp:'Getúlio',regime:'Simples',empresa:'NOVA PRODUTOS MÉDICOS E HOSPITALARES',prio:'1'},
+  {grupo:'Grupo Gontijo',resp:'Getúlio',regime:'Lucro real',empresa:'FORMOSA TRUCK CENTER LTDA',prio:'1'},
+  {grupo:'Grupo Gontijo',resp:'Getúlio',regime:'Presumido',empresa:'GONTIJO & PEREIRA LTDA',prio:'2'},
+  {grupo:'Grupo Gontijo',resp:'Getúlio',regime:'Presumido',empresa:'GONTIJO PEREIRA HOLDING LTDA',prio:'2'},
+  {grupo:'Grupo Gontijo',resp:'Getúlio',regime:'Presumido',empresa:'GONTIJO DE ANDRADE LTDA',prio:'2'},
+  {grupo:'Grupo Gontijo',resp:'Getúlio',regime:'Presumido',empresa:'SPE FORMOSA INCORPORADORA E CONSTRUTORA LTDA',prio:'2'},
+  {grupo:'Grupo Gontijo',resp:'Getúlio',regime:'Simples',empresa:'AUTO CAR SERVICOS LTDA',prio:'N/A'},
+  {grupo:'Grupo Gontijo',resp:'Getúlio',regime:'Simples',empresa:'GFG SERVICOS E ASSESSORIA EIRELI',prio:'3'},
+  {grupo:'Grupo Gontijo',resp:'Getúlio',regime:'Simples',empresa:'TRUCK CENTER SERVICOS LTDA',prio:'3'},
+  {grupo:'Grupo Gontijo',resp:'Getúlio',regime:'Presumido',empresa:'GK PNEUS E SERVICOS LTDA',prio:'3'},
+  {grupo:'Grupo Guachuka',resp:'Getúlio',regime:'Simples',empresa:'EQUIPAMENTOS GUACHUKA',prio:'1'},
+  {grupo:'Grupo Guachuka',resp:'Getúlio',regime:'Presumido',empresa:'GUACHUKA MOSSI PARTICIPAÇÕES',prio:'1'},
+  {grupo:'Grupo Guachuka',resp:'Getúlio',regime:'Presumido',empresa:'ANGUA',prio:'1'},
+  {grupo:'Grupo Guachuka',resp:'Getúlio',regime:'Simples',empresa:'ANGONESE COMERCIO',prio:'1'},
+  {grupo:'Grupo Guachuka',resp:'Getúlio',regime:'Presumido',empresa:'ANGONESE PARTICIPACOES',prio:'1'},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'JL COMERCIO DE MILKSHAKES LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'JOHNNY JOY CAMPO GRANDE COMERCIO DE MILKSHAKE LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'JOHNNY JOY CUIABA COMERCIO DE MILKSHAKE LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Presumido',empresa:'JOHNNY JOY FRANCHISING LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'JOHNNY JOY GYN COMERCIO DE MILK SHAKE LTDA Matriz',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'JOHNNY JOY GYN COMERCIO DE MILK SHAKE LTDA Filial',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'JOHNNY JOY SANTO ANDRE COMERCIO DE MILKSHAKES LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'JT COMERCIO DE MILKSHAKES LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'NAVES COMERCIO DE MILKSHAKES LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'NORTE COMERCIO DE MILKSHAKES LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'RIO SUL COMERCIO DE MILKSHAKES LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'TIJUCA COMERCIO DE MILKSHAKES LTDA',prio:''},
+  {grupo:'Grupo Johnny Joy',resp:'Getúlio',regime:'Simples',empresa:'UDI NAVES COMERCIO DE MILKSHAKES LTDA',prio:''},
+  {grupo:'Grupo Mark Oleo',resp:'Getúlio',regime:'Presumido',empresa:'MARK OLEO',prio:'2'},
+  {grupo:'Grupo Mark Oleo',resp:'Getúlio',regime:'Simples',empresa:'SL COMERCIO DE LUBRIFICANTES LTDA',prio:'2'},
+  {grupo:'Grupo Mercantil',resp:'Getúlio',regime:'Lucro real',empresa:'MERCANTIL INDUSTRIAS REUNIDAS LTDA',prio:'1'},
+  {grupo:'Grupo Mercantil',resp:'Getúlio',regime:'Simples',empresa:'MERCANTIL SERVICOS LTDA',prio:''},
+  {grupo:'Grupo PHC',resp:'Getúlio',regime:'Presumido',empresa:'KF LOCACOES LTDA',prio:''},
+  {grupo:'Grupo PHC',resp:'Getúlio',regime:'Presumido',empresa:'PHC LOCACOES DE EQUIPAMENTOS E VEICULOS LTDA',prio:''},
+  {grupo:'Grupo Pimenta Rosa Restaurante',resp:'Getúlio',regime:'Presumido',empresa:'PIMENTA ROSA SB LTDA GO',prio:'1'},
+  {grupo:'Grupo Pimenta Rosa Restaurante',resp:'Getúlio',regime:'Simples',empresa:'TRP COMERCIO E SERVICOS LTDA',prio:'1'},
+  {grupo:'Grupo Raphael Carvalho',resp:'Getúlio',regime:'Presumido',empresa:'RAPHAEL CARVALHO',prio:'2'},
+  {grupo:'Grupo Riccelli',resp:'Getúlio',regime:'Simples',empresa:'RICCELLI E RICCELLI LTDA',prio:''},
+  {grupo:'Grupo Rota',resp:'Getúlio',regime:'Simples',empresa:'CRISTIANO PEREIRA LEITE LTDA',prio:''},
+  {grupo:'Grupo SIGEP',resp:'Getúlio',regime:'Presumido',empresa:'SIGEP SISTEMA DE GESTAO PUBLICA LTDA',prio:'2'},
+  {grupo:'Grupo SIGEP',resp:'Getúlio',regime:'Presumido',empresa:'JBV ASSESSORIA E CONTABILIDADE PUBLICA GOVERNAMENTAL SS LTDA',prio:'2'},
+  {grupo:'Grupo SIGEP',resp:'Getúlio',regime:'Simples',empresa:'J A DE LIMA & CIA LIMITADA',prio:'3'},
+  {grupo:'Grupo TBTB',resp:'Getúlio',regime:'Presumido',empresa:'TBTB DIGITAL PUBLICACOES E EDUCACAO LTDA',prio:''},
+  {grupo:'Grupo Terra Santa',resp:'Getúlio',regime:'Simples',empresa:'TERRA SANTA ALIMENTOS',prio:''},
+  {grupo:'Grupo Trans Freitas',resp:'Getúlio',regime:'Simples',empresa:'TRANSPORTADORA NAPOLI & SILVA LTDA Matriz',prio:''},
+  {grupo:'Grupo Trans Freitas',resp:'Getúlio',regime:'Simples',empresa:'TRANSPORTADORA NAPOLI & SILVA LTDA Filial',prio:''},
+  {grupo:'Grupo Trans Freitas',resp:'Getúlio',regime:'Lucro Real',empresa:'R L DE NAPOLI TRANSPORTADORA LTDA',prio:'1'},
+  {grupo:'Grupo Trans Freitas',resp:'Getúlio',regime:'Simples',empresa:'TRANSPORTADORA ALUIZIO E NAPOLI LTDA',prio:''},
+  {grupo:'Grupo União Farma',resp:'Getúlio',regime:'Lucro real',empresa:'UNIAO FARMA MATRIZ',prio:'1'},
+  {grupo:'Grupo União Farma',resp:'Getúlio',regime:'Lucro real',empresa:'UNIAO FARMA FILIAL',prio:'1'},
+  {grupo:'Grupo União Farma',resp:'Getúlio',regime:'Presumido',empresa:'UNIFARMA TRANSPORTE LTDA',prio:'3'},
+  {grupo:'Grupo União Farma',resp:'Getúlio',regime:'Simples',empresa:'V.A.G NAIMAYER EMPRESARIAL LTDA',prio:'3'},
+  {grupo:'Grupo União Farma',resp:'Getúlio',regime:'Presumido',empresa:'ALCANTARA NAIMAYER HOLDING LTDA',prio:'3'},
+  {grupo:'Grupo Vanguard',resp:'Getúlio',regime:'Simples',empresa:'VANGUARD ASSESSORIA E NEGOCIOS LTDA',prio:''},
+];
+
+const PREFILL = {
+  '01-26':{'INSTITUTO AGREX':{auxiliar:'OK',assistente:'OK',analista:'OK',fiscal:'',folha:'OK',compositor:'',observacao:'OK'},'CLINICA REVITALE LTDA':{auxiliar:'Sem extrato',assistente:'Sem extrato',analista:'Sem extrato',fiscal:'',folha:'Sem extrato',compositor:'',observacao:'Sem extrato'},'INSTITUTO REVITALE - REABILITAÇÃO SAÚDE E DESENVOLVIMENTO HUMANO':{auxiliar:'Sem extrato',assistente:'Sem extrato',analista:'Sem extrato',fiscal:'',folha:'Sem extrato',compositor:'',observacao:'Sem extrato'},'GARUDA MEDICAL DO BRASIL LTDA':{auxiliar:'OK',assistente:'OK',analista:'OK',fiscal:'OK',folha:'OK',compositor:'',observacao:'OK'},'NOVA PRODUTOS MÉDICOS E HOSPITALARES':{auxiliar:'OK',assistente:'OK',analista:'OK',fiscal:'OK',folha:'OK',compositor:'',observacao:'OK'},'FORMOSA TRUCK CENTER LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:'Falta extratos'},'GONTIJO & PEREIRA LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'GONTIJO PEREIRA HOLDING LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'N/A',compositor:'',observacao:''},'GONTIJO DE ANDRADE LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'SPE FORMOSA INCORPORADORA E CONSTRUTORA LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'AUTO CAR SERVICOS LTDA':{auxiliar:'N/A',assistente:'N/A',analista:'N/A',fiscal:'',folha:'N/A',compositor:'',observacao:'N/A'},'GFG SERVICOS E ASSESSORIA EIRELI':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'TRUCK CENTER SERVICOS LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'GK PNEUS E SERVICOS LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'MARK OLEO':{auxiliar:'OK',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'SL COMERCIO DE LUBRIFICANTES LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:'Sem extrato'},'PIMENTA ROSA SB LTDA GO':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'TRP COMERCIO E SERVICOS LTDA':{auxiliar:'Falta extrato cc Itau',assistente:'Falta extrato cc Itau',analista:'Falta extrato cc Itau',fiscal:'',folha:'OK',compositor:'',observacao:'Falta extrato cc Itau'},'RAPHAEL CARVALHO':{auxiliar:'Sem Extrato',assistente:'FALTA EXTRATO',analista:'FALTA EXTRATO',fiscal:'',folha:'OK',compositor:'',observacao:'FALTA EXTRATO'},'SIGEP SISTEMA DE GESTAO PUBLICA LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'JBV ASSESSORIA E CONTABILIDADE PUBLICA GOVERNAMENTAL SS LTDA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'J A DE LIMA & CIA LIMITADA':{auxiliar:'Lançar financeiro',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'UNIAO FARMA MATRIZ':{auxiliar:'OK',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'UNIAO FARMA FILIAL':{auxiliar:'OK',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'UNIFARMA TRANSPORTE LTDA':{auxiliar:'N/A',assistente:'N/A',analista:'N/A',fiscal:'',folha:'N/A',compositor:'',observacao:'N/A'},'V.A.G NAIMAYER EMPRESARIAL LTDA':{auxiliar:'N/A',assistente:'N/A',analista:'N/A',fiscal:'',folha:'N/A',compositor:'',observacao:'N/A'},'ALCANTARA NAIMAYER HOLDING LTDA':{auxiliar:'N/A',assistente:'N/A',analista:'N/A',fiscal:'',folha:'N/A',compositor:'',observacao:'N/A'},'FIDIA DO BRASIL':{auxiliar:'OK',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:'aplicações ok'},'AWK CAFE':{auxiliar:'OK',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:'Nao tem aplicações'},'AWK CLINICA':{auxiliar:'OK',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:'Aplicações ok'},'DROGASTORE LTDA':{auxiliar:'Falta aplicações',assistente:'Falta aplicações',analista:'Falta aplicações',fiscal:'',folha:'OK',compositor:'',observacao:'Falta aplicações'},'DROGASTORE LTDA - FILIAL 02-22':{auxiliar:'Falta aplicações',assistente:'Falta aplicações',analista:'Falta aplicações',fiscal:'',folha:'OK',compositor:'',observacao:'Falta aplicações'},'DROGASTORE LTDA - FILIAL 03-03':{auxiliar:'Falta aplicações',assistente:'Falta aplicações',analista:'Falta aplicações',fiscal:'',folha:'OK',compositor:'',observacao:'Falta aplicações'},'MERCANTIL INDUSTRIAS REUNIDAS LTDA':{auxiliar:'Empresa Nova',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:'Falta extratos'}},
+  '02-26':{'AWK CAFE':{auxiliar:'OK',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'AWK CLINICA':{auxiliar:'OK',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:'EMPRESA NOVA'},'ADORE ARTISTAS LTDA':{auxiliar:'COBREI POR EMAIL',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'FORMOSA TRUCK CENTER LTDA':{auxiliar:'EM ANDAMENTO',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'GONTIJO & PEREIRA LTDA':{auxiliar:'',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'GFG SERVICOS E ASSESSORIA EIRELI':{auxiliar:'',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'UNIAO FARMA MATRIZ':{auxiliar:'EM ANDAMENTO',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'UNIAO FARMA FILIAL':{auxiliar:'EM ANDAMENTO',assistente:'',analista:'',fiscal:'',folha:'OK',compositor:'',observacao:''},'ALCANTARA NAIMAYER HOLDING LTDA':{auxiliar:'',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:'FALTA CARTÃO DE CRÉDITO'},'DROGASTORE LTDA':{auxiliar:'EM ANDAMENTO',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'DROGASTORE LTDA - FILIAL 02-22':{auxiliar:'-',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'DROGASTORE LTDA - FILIAL 03-03':{auxiliar:'-',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'MERCANTIL INDUSTRIAS REUNIDAS LTDA':{auxiliar:'EM ANDAMENTO',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'KING BEEF INDUSTRIA E COMERCIO DE ALIMENTOS LTDA Matriz':{auxiliar:'Luna Cobrou os extratos',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'KING BEEF INDUSTRIA E COMERCIO DE ALIMENTOS LTDA Filial':{auxiliar:'Luna Cobrou os extratos',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''},'R L DE NAPOLI TRANSPORTADORA LTDA':{auxiliar:'COBREI POR EMAIL',assistente:'',analista:'',fiscal:'',folha:'',compositor:'',observacao:''}}
+};
+
+// ─── STATE ───────────────────────────────────────────────────────────────────
+function buildDefaultState() {
+  const st={};
+  ALL_MONTHS.forEach(m=>{
+    st[m]=BASE.map(b=>{
+      const pf=(PREFILL[m]||{})[b.empresa]||{};
+      return {grupo:b.grupo,responsavel:b.resp,regime:b.regime,empresa:b.empresa,prioridade:b.prio,auxiliar:pf.auxiliar??'',assistente:pf.assistente??'',analista:pf.analista??'',fiscal:pf.fiscal??'',folha:pf.folha??'',compositor:pf.compositor??'',observacao:pf.observacao??'',_editadoPor:'',_editadoEm:''};
+    });
+  });
+  return st;
+}
+
+let state=buildDefaultState(), curMonth='02-26', curRole='todos', curRegime='', curGroup='', searchQ='';
+let activeEditor=null, isDark=true, db=null, fbReady=false;
+
+// ─── FIREBASE ────────────────────────────────────────────────────────────────
+function setConn(s){
+  const dot=document.getElementById('conn-dot'), lbl=document.getElementById('conn-label');
+  dot.className='conn-dot '+s; lbl.className='conn-label '+s;
+  lbl.textContent={online:'● ao vivo',offline:'● offline',syncing:'● sincronizando'}[s]||'desconectado';
+}
+
+function encodeKey(str){return str.replace(/[.#$\[\]\/]/g,'_').substring(0,80);}
+
+function initFirebase(){
+  if(firebaseConfig.apiKey==='AIzaSyD60lOjAe11VYyCu5Ki1CsBqPz1euQ8t7g'){setConn('offline');return;}
+  try{
+    firebase.initializeApp(firebaseConfig);
+    db=firebase.database(); fbReady=true; setConn('syncing');
+    db.ref('.info/connected').on('value',snap=>setConn(snap.val()?'online':'offline'));
+    ALL_MONTHS.forEach(m=>{
+      db.ref(`fechamento2026/${m}`).on('value',snap=>{
+        const val=snap.val();
+        if(val){
+          state[m]=state[m].map(row=>{const fb=val[encodeKey(row.empresa)];return fb?{...row,...fb}:row;});
+          render();
+        }
+      });
+    });
+  }catch(e){console.error(e);setConn('offline');}
+}
+
+function saveField(month,empresa,field,value){
+  if(!fbReady||!db)return;
+  const userName=document.getElementById('user-name').value.trim()||'Anônimo';
+  const now=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  setConn('syncing');
+  db.ref(`fechamento2026/${month}/${encodeKey(empresa)}`).update({[field]:value,_editadoPor:userName,_editadoEm:now}).then(()=>setConn('online')).catch(()=>setConn('offline'));
+}
+
+function saveObs(month,empresa,value){
+  if(!fbReady||!db)return;
+  const userName=document.getElementById('user-name').value.trim()||'Anônimo';
+  const now=new Date().toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  setConn('syncing');
+  db.ref(`fechamento2026/${month}/${encodeKey(empresa)}`).update({observacao:value,_editadoPor:userName,_editadoEm:now}).then(()=>setConn('online')).catch(()=>setConn('offline'));
+}
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function classify(v){if(!v||!v.trim())return 'empty';const u=v.trim().toUpperCase();if(u==='OK'||u==='0K')return 'ok';if(u==='N/A')return 'na';if(u.includes('EMPRESA NOVA'))return 'new';if(['EM ANDAMENTO','-'].includes(u))return 'pending';return 'error';}
+function badge(v){const c=classify(v);const lbl={ok:'OK',na:'N/A',new:'Nova',pending:'Andamento',error:'Pendente',empty:'—'}[c];return `<span class="status-badge s-${c}" title="${v||''}">${lbl}</span>`;}
+function regimeClass(r){const u=(r||'').toLowerCase();if(u.includes('lucro'))return 'regime-lr';if(u.includes('presumido'))return 'regime-pr';if(u.includes('simples'))return 'regime-si';if(u.includes('imune')||u.includes('isenta'))return 'regime-im';return 'regime-vr';}
+function monthPct(m){const rows=state[m];if(!rows||!rows.length)return 0;let ok=0,tot=0;rows.forEach(r=>ROLES.forEach(c=>{tot++;const s=classify(r[c]);if(s==='ok'||s==='na')ok++;}));return Math.round(ok/tot*100);}
+function getGroups(){return[...new Set((state[curMonth]||[]).map(r=>r.grupo))].sort();}
+function getCols(){return curRole==='todos'?ROLES:[curRole];}
+function rowClass(r,cols){const ss=cols.map(c=>classify(r[c]));if(ss.every(s=>s==='na'))return 'row-na';if(ss.every(s=>s==='ok'||s==='na'))return 'row-ok';if(ss.some(s=>s==='error'))return 'row-error';if(ss.every(s=>s==='new'))return 'row-new';if(ss.some(s=>s==='pending'||s==='new'))return 'row-pending';if(ss.every(s=>s==='empty'))return 'row-empty';return 'row-pending';}
+
+// ─── UI BUILDERS ─────────────────────────────────────────────────────────────
+function buildTabs(){document.getElementById('month-nav').innerHTML=ALL_MONTHS.map(m=>`<div class="month-tab${m===curMonth?' active':''}" onclick="switchMonth('${m}')">${MONTH_LABELS[m]}<span class="tab-pct">${monthPct(m)}%</span></div>`).join('');}
+function buildYearOverview(){document.getElementById('year-overview').innerHTML=ALL_MONTHS.map(m=>`<div class="yov-month${m===curMonth?' cur':''}"><div class="yov-label">${MONTH_LABELS[m]}</div><div class="yov-bar"><div class="yov-fill" style="width:${monthPct(m)}%"></div></div></div>`).join('');}
+function populateGroups(){const sel=document.getElementById('sel-group');const prev=sel.value;sel.innerHTML='<option value="">Todos os grupos</option>';getGroups().forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g;if(g===prev)o.selected=true;sel.appendChild(o);});}
+function getFiltered(){let data=state[curMonth]||[];if(curGroup)data=data.filter(r=>r.grupo===curGroup);if(curRegime){const ru=curRegime.toLowerCase();data=data.filter(r=>(r.regime||'').toLowerCase().includes(ru));}if(searchQ){const q=searchQ.toLowerCase();data=data.filter(r=>r.empresa.toLowerCase().includes(q)||r.grupo.toLowerCase().includes(q));}return data;}
+
+// ─── RENDER ──────────────────────────────────────────────────────────────────
+function render(){
+  populateGroups(); buildTabs(); buildYearOverview();
+  const data=getFiltered(), cols=getCols();
+  const byGroup={};
+  data.forEach(r=>{if(!byGroup[r.grupo])byGroup[r.grupo]=[];byGroup[r.grupo].push(r);});
+  const main=document.getElementById('main-content');
+  if(!Object.keys(byGroup).length){main.innerHTML='<div class="no-results">Nenhuma empresa encontrada.</div>';updateStats(data,cols);return;}
+  let html='';
+  Object.entries(byGroup).sort(([a],[b])=>a.localeCompare(b,'pt-BR')).forEach(([grupo,rows])=>{
+    let okc=0,tot=rows.length*cols.length;
+    rows.forEach(r=>cols.forEach(c=>{const s=classify(r[c]);if(s==='ok'||s==='na')okc++;}));
+    const pct=tot?Math.round(okc/tot*100):0;
+    html+=`<div class="group-section" data-g="${grupo}">
+      <div class="group-header" onclick="toggleGrp(this)">
+        <span class="group-name">${grupo}</span>
+        <span class="group-count">${rows.length} empresa${rows.length!==1?'s':''}</span>
+        <div class="group-bar"><div class="group-bar-fill" style="width:${pct}%"></div></div>
+        <span class="group-pct">${pct}%</span>
+        <span class="group-toggle">▾</span>
+      </div>
+      <div class="group-body"><table>
+        <thead><tr>
+          <th style="width:22px"></th><th>Empresa</th><th>Regime</th>
+          ${cols.map(c=>`<th class="${curRole===c?'col-h':''}">${ROLE_LBL[c]}</th>`).join('')}
+          <th>Obs.</th><th>Última edição</th>
+        </tr></thead><tbody>`;
+    rows.forEach(r=>{
+      const gi=state[curMonth].indexOf(r), rc=rowClass(r,cols);
+      html+=`<tr class="${rc}">
+        <td><div class="prio-tag${r.prioridade?` prio-${r.prioridade}`:''}">${r.prioridade||'–'}</div></td>
+        <td><div class="empresa-name" title="${r.empresa}">${r.empresa}</div><div style="font-size:9px;color:var(--text3);font-family:'DM Mono',monospace;margin-top:2px">${r.responsavel}</div></td>
+        <td><span class="regime-tag ${regimeClass(r.regime)}">${r.regime||'–'}</span></td>
+        ${cols.map(c=>`
+        <td class="status-cell${curRole===c?' col-h':''}">
+          <div class="status-display" onclick="openEd(event,${gi},'${c}',this)" id="sd-${gi}-${c}">
+            ${badge(r[c])}<span class="edit-icon">✎</span>
+          </div>
+          <div class="inline-editor" id="ed-${gi}-${c}">
+            <div class="editor-opts">
+              <button class="opt-btn opt-ok${r[c]==='OK'?' sel':''}" onclick="qset(${gi},'${c}','OK')">✓ OK</button>
+              <button class="opt-btn opt-pd${r[c]==='EM ANDAMENTO'?' sel':''}" onclick="qset(${gi},'${c}','EM ANDAMENTO')">⏳ Andamento</button>
+              <button class="opt-btn opt-na${r[c]==='N/A'?' sel':''}" onclick="qset(${gi},'${c}','N/A')">N/A</button>
+              <button class="opt-btn opt-cl${r[c]===''?' sel':''}" onclick="qset(${gi},'${c}','')">Limpar</button>
+            </div>
+            <textarea class="editor-text" id="txt-${gi}-${c}" rows="2" placeholder="Texto livre...">${r[c]||''}</textarea>
+            <div class="editor-acts">
+              <button class="btn-sm" onclick="closeEd()">Cancelar</button>
+              <button class="btn-sm btn-save" onclick="saveEd(${gi},'${c}')">Salvar</button>
+            </div>
+          </div>
+        </td>`).join('')}
+        <td class="obs-td" title="${r.observacao||''}" onclick="editObs(${gi})">${r.observacao||'—'}</td>
+        <td><span class="sync-tag">${r._editadoPor?`${r._editadoPor} ${r._editadoEm}`:'—'}</span></td>
+      </tr>`;
+    });
+    html+='</tbody></table></div></div>';
+  });
+  main.innerHTML=html;
+  updateStats(data,cols);
+}
+
+function updateStats(data,cols){let ok=0,pd=0,er=0,em=0;data.forEach(r=>cols.forEach(c=>{const s=classify(r[c]);if(s==='ok'||s==='na')ok++;else if(s==='pending'||s==='new')pd++;else if(s==='error')er++;else em++;}));document.getElementById('st-total').textContent=data.length;document.getElementById('st-ok').textContent=ok;document.getElementById('st-pending').textContent=pd;document.getElementById('st-error').textContent=er;document.getElementById('st-empty').textContent=em;}
+
+// ─── INTERACTIONS ─────────────────────────────────────────────────────────────
+function toggleGrp(h){h.closest('.group-section').classList.toggle('collapsed');}
+function closeEd(){if(activeEditor){activeEditor.classList.remove('open');const sd=document.getElementById(activeEditor.id.replace('ed-','sd-'));if(sd)sd.classList.remove('editing');activeEditor=null;}}
+function openEd(e,gi,col,disp){
+  e.stopPropagation();
+  const ed=document.getElementById(`ed-${gi}-${col}`);
+  if(!ed)return;
+  if(activeEditor&&activeEditor!==ed)closeEd();
+  if(activeEditor===ed){closeEd();return;}
+  ed.classList.add('open'); disp.classList.add('editing'); activeEditor=ed;
+  setTimeout(()=>document.addEventListener('click',outClick,{once:true}),0);
+}
+function outClick(e){if(activeEditor&&!activeEditor.contains(e.target))closeEd();}
+function qset(gi,col,val){const empresa=state[curMonth][gi].empresa;state[curMonth][gi][col]=val;saveField(curMonth,empresa,col,val);closeEd();render();toast();}
+function saveEd(gi,col){const t=document.getElementById(`txt-${gi}-${col}`);if(!t)return;const val=t.value,empresa=state[curMonth][gi].empresa;state[curMonth][gi][col]=val;saveField(curMonth,empresa,col,val);closeEd();render();toast();}
+function editObs(gi){const r=state[curMonth][gi];const v=prompt(`Observação — ${r.empresa}:`,r.observacao||'');if(v!==null){r.observacao=v;saveObs(curMonth,r.empresa,v);render();toast();}}
+function toast(){const t=document.getElementById('save-toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1500);}
+function switchMonth(m){curMonth=m;render();}
+
+document.querySelectorAll('.role-btn').forEach(b=>{b.addEventListener('click',()=>{document.querySelectorAll('.role-btn').forEach(x=>x.classList.remove('active'));b.classList.add('active');curRole=b.dataset.role;render();});});
+document.getElementById('sel-regime').addEventListener('change',e=>{curRegime=e.target.value;render();});
+document.getElementById('sel-group').addEventListener('change',e=>{curGroup=e.target.value;render();});
+document.getElementById('search-input').addEventListener('input',e=>{searchQ=e.target.value;render();});
+
+function toggleTheme(){isDark=!isDark;document.body.classList.toggle('theme-light',!isDark);document.getElementById('theme-icon').textContent=isDark?'☀️':'🌙';document.getElementById('theme-lbl').textContent=isDark?'Claro':'Escuro';}
+
+render();
+initFirebase();
+</script>
+</body>
+</html>
